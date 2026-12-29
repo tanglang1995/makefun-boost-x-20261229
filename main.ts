@@ -56,11 +56,30 @@ export function renderPage(): string {
   ].join("\n");
 }
 
+function checkOriginals(): void {
+  // One quote post per make.fun original: the four originals must be
+  // distinct @makefunai status addresses, matching the four quote posts.
+  const seen = new Set<string>();
+  for (const post of boosted) {
+    if (!/^https:\/\/x\.com\/makefunai\/status\/\d+$/.test(post.original)) {
+      throw new Error(`not a @makefunai status address: ${post.original}`);
+    }
+    if (seen.has(post.original)) throw new Error(`duplicate original: ${post.original}`);
+    seen.add(post.original);
+  }
+  if (seen.size !== 4) throw new Error(`need 4 distinct originals, have ${seen.size}`);
+}
+
 function main(): void {
   const posts = readPostList();
+  checkOriginals();
+  if (posts.length !== boosted.length) {
+    throw new Error(`quote posts (${posts.length}) must match originals (${boosted.length})`);
+  }
   mkdirSync(outputDir, { recursive: true });
   copyFileSync(join(botDir, "POSTS.json"), join(outputDir, "POSTS.json"));
   console.log(`copied POSTS.json with ${posts.length} quote posts to ${outputDir}`);
+  for (const post of boosted) console.log(`boosting ${post.name}: ${post.original}`);
 }
 
 main();
